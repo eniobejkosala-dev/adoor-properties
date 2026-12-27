@@ -195,13 +195,6 @@
                         <span id="fav-count-badge">0</span>
                     </button>
 
-                    <!-- Butoni Spikatës: + Publiko Pronë -->
-                    <button onclick="openAdminGate()" class="inline-flex items-center gap-1.5 bronze-gradient text-obsidian font-bold text-[11px] sm:text-xs uppercase tracking-wider px-3 sm:px-5 h-9 sm:h-10 rounded-xl shadow-bronze transition cursor-pointer">
-                        <i class="fa-solid fa-plus"></i>
-                        <span class="hidden sm:inline">Publiko Pronë</span>
-                        <span class="sm:hidden">Shto</span>
-                    </button>
-
                     <!-- Menuja Mobile Button -->
                     <button id="mobile-menu-btn" aria-label="Hap menunë" class="lg:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-bronze-500/40 text-bronze-300 flex items-center justify-center">
                         <i class="fa-solid fa-bars text-base"></i>
@@ -244,67 +237,96 @@
             </div>
 
             <div class="pt-1 flex gap-2.5">
-                <button onclick="toggleFavoritesFilter(); closeMobileMenu();" class="flex-1 py-3 rounded-xl border border-bronze-500/40 text-bronze-300 text-xs font-semibold uppercase">
+                <button onclick="toggleFavoritesFilter(); closeMobileMenu();" class="w-full py-3 rounded-xl border border-bronze-500/40 text-bronze-300 text-xs font-semibold uppercase">
                     <i class="fa-solid fa-heart mr-1"></i> Të Ruajturat (<span id="fav-count-mobile">0</span>)
-                </button>
-                <button onclick="openAdminGate(); closeMobileMenu();" class="flex-1 py-3 rounded-xl bronze-gradient text-obsidian text-xs font-bold uppercase">
-                    <i class="fa-solid fa-key mr-1"></i> Paneli Agjentes
                 </button>
             </div>
         </div>
     </header>
 
     <!-- =========================================================================
-         SEKSIONI 1: PANELI ME 4 BANERA EKSLUZIVË NË FILLIM TË FAQES
-         (Baneri 1: Logoja e Re | Banerët 2, 3, 4: Mesazhe të Thella & Bindëse)
+         MODAL 2: LOGIN ME EMAIL & FJALËKALIM PËR PANELIN E BRENDSHËM
          ========================================================================= -->
-    <section id="kryefaqja" class="relative obsidian-texture text-white pt-5 pb-12 sm:pt-8 sm:pb-16 lg:pt-12 lg:pb-24 overflow-hidden border-b border-bronze-500/25">
-        <!-- Dritë e butë arkitekturore në sfond -->
-        <div class="absolute -top-32 left-1/2 -translate-x-1/2 w-[760px] h-[360px] bg-bronze-500/10 blur-[130px] rounded-full pointer-events-none"></div>
-
-        <div class="relative z-10 max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8">
-            <!-- KORNIZA KRYESORE E 4 BANERAVE -->
-            <div class="rounded-2xl sm:rounded-3xl border border-bronze-500/35 bg-charcoal/85 backdrop-blur-xl shadow-2xl overflow-hidden">
-                <!-- Përmbajtja e Banerit Aktiv -->
-                <div id="banner-display" class="min-h-[340px] sm:min-h-[410px] p-5 sm:p-10 lg:p-14 flex items-center relative">
-                    <!-- Gjenerohet dinamikisht nga JavaScript për secilin prej 4 banerave -->
+    <div id="admin-pin-modal" class="fixed inset-0 z-50 hidden bg-obsidian/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-obsidian text-white rounded-3xl max-w-md w-full p-8 border border-bronze-500/40 shadow-2xl relative">
+            <button onclick="closeAdminGate()" class="absolute top-4 right-4 text-slate-400 hover:text-white cursor-pointer">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            <div class="w-12 h-12 rounded-2xl bg-bronze-500/20 text-bronze-400 flex items-center justify-center text-xl mb-5">
+                <i class="fa-solid fa-user-shield"></i>
+            <!-- Hyrja me Përdorues & Fjalëkalim -->
+            <h3 class="font-serif text-3xl font-semibold text-white">Paneli i Brendshëm</h3>
+            <p class="text-slate-400 text-sm mt-1.5 mb-6">
+                Identifikohuni me llogarinë e menaxhimit për të shtuar, modifikuar ose fshirë pronat e <strong class="text-bronze-300">adoor.al</strong>.
+            </p>
+            <form id="pin-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-bronze-300 mb-1.5">Përdoruesi</label>
+                    <input type="text" id="admin-email-input" required placeholder="anxhela1" class="w-full bg-charcoal border border-slate-700 focus:border-bronze-400 rounded-xl px-4 py-3 text-white text-sm focus:outline-none">
                 </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-bronze-300 mb-1.5">Fjalëkalimi</label>
+                    <input type="password" id="pin-input" required placeholder="••••••••" class="w-full bg-charcoal border border-slate-700 focus:border-bronze-400 rounded-xl px-4 py-3 text-white text-sm focus:outline-none">
+                    <p id="pin-error" class="hidden text-xs text-rose-400 mt-2 font-semibold">Përdoruesi ose fjalëkalimi është i gabuar. Provoni përsëri.</p>
+                </div>
+                <button type="submit" class="w-full bronze-gradient text-obsidian font-bold text-xs uppercase tracking-wider py-4 rounded-xl shadow-bronze cursor-pointer">
+                    <i class="fa-solid fa-right-to-bracket mr-1.5"></i> Hyr në Panelin e Brendshëm
+                </button>
+            </form>
+        </div>
+    </div>
 
-                <!-- Shiriti i Kontrollit të 4 Banerave (4 Skeda Interaktive + Shigjeta) -->
-                <div class="bg-obsidian/90 border-t border-bronze-500/25 px-3 sm:px-8 py-3 sm:py-4">
-                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3">
-                        <button onclick="selectBanner(0)" id="banner-tab-0" class="banner-tab text-left p-2.5 sm:p-3 rounded-xl sm:rounded-2xl border border-bronze-400 bg-bronze-500/15 transition cursor-pointer">
-                            <div class="flex items-center justify-between text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-bronze-300">
-                                <span>01 • Identiteti</span>
-                                <i class="fa-solid fa-crown"></i>
-                            </div>
-                            <div class="text-xs sm:text-sm font-serif font-semibold text-white mt-0.5 sm:mt-1 truncate">Adoor Properties</div>
-                        </button>
-
-                        <button onclick="selectBanner(1)" id="banner-tab-1" class="banner-tab text-left p-2.5 sm:p-3 rounded-xl sm:rounded-2xl border border-white/10 bg-white/[0.03] hover:border-bronze-500/50 transition cursor-pointer">
-                            <div class="flex items-center justify-between text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                                <span>02 • Trashëgimia</span>
-                                <i class="fa-solid fa-landmark"></i>
-                            </div>
-                            <div class="text-xs sm:text-sm font-serif font-semibold text-slate-200 mt-0.5 sm:mt-1 truncate">Vlerë për Brezat</div>
-                        </button>
-
-                        <button onclick="selectBanner(2)" id="banner-tab-2" class="banner-tab text-left p-2.5 sm:p-3 rounded-xl sm:rounded-2xl border border-white/10 bg-white/[0.03] hover:border-bronze-500/50 transition cursor-pointer">
-                            <div class="flex items-center justify-between text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                                <span>03 • Investimi</span>
-                                <i class="fa-solid fa-chart-line"></i>
-                            </div>
-                            <div class="text-xs sm:text-sm font-serif font-semibold text-slate-200 mt-0.5 sm:mt-1 truncate">Siguri & Rritje Vlere</div>
-                        </button>
-
-                        <button onclick="selectBanner(3)" id="banner-tab-3" class="banner-tab text-left p-2.5 sm:p-3 rounded-xl sm:rounded-2xl border border-white/10 bg-white/[0.03] hover:border-bronze-500/50 transition cursor-pointer">
-                            <div class="flex items-center justify-between text-[9px] sm:text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                                <span>04 • Përzgjedhja</span>
-                                <i class="fa-solid fa-key"></i>
-                            </div>
-                            <div class="text-xs sm:text-sm font-serif font-semibold text-slate-200 mt-0.5 sm:mt-1 truncate">Stili i Jetesës</div>
-                        </button>
+    <!-- =========================================================================
+         MODAL 3: STUDIO E PLOTË E MENAXHIMIT & PUBLIKIMIT TË PRONAVE + LOGOS
+         ========================================================================= -->
+    <div id="admin-studio-modal" class="fixed inset-0 z-50 hidden bg-obsidian/90 backdrop-blur-md overflow-y-auto p-3 sm:p-6">
+        <div class="max-w-6xl mx-auto bg-alabaster rounded-3xl shadow-2xl border border-bronze-500/40 overflow-hidden my-4">
+            <div class="bg-obsidian text-white px-6 sm:px-8 py-5 flex flex-wrap justify-between items-center gap-4 border-b border-bronze-500/30">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-10 h-10 rounded-xl bronze-gradient text-obsidian flex items-center justify-center font-bold">
+                        <i class="fa-solid fa-building-circle-check"></i>
                     </div>
+                    <div>
+                        <h3 class="font-serif text-2xl font-semibold text-white leading-none">Adoor Properties — Paneli i Brendshëm</h3>
+                        <p class="text-xs text-bronze-300 mt-1">
+                            Llogaria aktive: <strong id="active-admin-email-badge" class="text-white">anxhela1</strong>
+                        </p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="exportPropertiesJSON()" class="px-3.5 py-2 rounded-xl bg-charcoal border border-bronze-500/40 hover:border-bronze-400 text-bronze-300 text-xs font-semibold transition cursor-pointer">
+                        <i class="fa-solid fa-download mr-1"></i> Backup
+                    </button>
+                    <label class="px-3.5 py-2 rounded-xl bg-charcoal border border-bronze-500/40 hover:border-bronze-400 text-bronze-300 text-xs font-semibold transition cursor-pointer">
+                        <i class="fa-solid fa-upload mr-1"></i> Importo
+                        <input type="file" id="import-json-input" accept=".json" class="hidden">
+                    </label>
+                    <button onclick="logoutAdminStudio()" class="px-3.5 py-2 rounded-xl bg-rose-900/60 hover:bg-rose-800 border border-rose-500/40 text-rose-200 text-xs font-semibold transition cursor-pointer">
+                        <i class="fa-solid fa-right-from-bracket mr-1"></i> Dil
+                    </button>
+                    <button onclick="closeAdminStudio()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold uppercase tracking-wider transition cursor-pointer">
+                        <i class="fa-solid fa-xmark mr-1"></i> Mbyll
+                    </button>
+                </div>
+            </div>
+
+            <!-- Statistika të shpejta të panelit të brendshëm -->
+            <div class="bg-charcoal text-white px-6 sm:px-8 py-4 border-b border-bronze-500/20 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                <div class="bg-white/5 rounded-2xl p-3">
+                    <span class="block text-[10px] uppercase tracking-wider text-slate-400">Gjithsej Prona</span>
+                    <strong id="stat-total-props" class="font-serif text-2xl font-bold bronze-text">0</strong>
+                </div>
+                <div class="bg-white/5 rounded-2xl p-3">
+                    <span class="block text-[10px] uppercase tracking-wider text-slate-400">Në Shitje</span>
+                    <strong id="stat-sale-props" class="font-serif text-2xl font-bold text-white">0</strong>
+                </div>
+                <div class="bg-white/5 rounded-2xl p-3">
+                    <span class="block text-[10px] uppercase tracking-wider text-slate-400">Me Qira</span>
+                    <strong id="stat-rent-props" class="font-serif text-2xl font-bold text-emerald-400">0</strong>
+                </div>
+                <div class="bg-white/5 rounded-2xl p-3">
+                    <span class="block text-[10px] uppercase tracking-wider text-slate-400">Të Shitura</span>
+                    <strong id="stat-sold-props" class="font-serif text-2xl font-bold text-rose-400">0</strong>
                 </div>
             </div>
 
@@ -715,10 +737,7 @@
 
             <div class="pt-8 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-slate-500">
                 <p>&copy; 2026 Adoor Properties (adoor.al). Të gjitha të drejtat e rezervuara.</p>
-                <button onclick="openAdminGate()" class="inline-flex items-center gap-2 text-bronze-400 hover:text-bronze-300 font-semibold transition cursor-pointer">
-                    <i class="fa-solid fa-key text-[11px]"></i>
-                    <span>Paneli i Agjentes</span>
-                </button>
+                <p class="text-slate-600">Kuratorë të Pronave Ekskluzive</p>
             </div>
         </div>
     </footer>
@@ -804,16 +823,16 @@
                     <!-- Opsion për ngarkimin e fotos së logos (adoor.jpeg) nëse dëshironi -->
                     <div class="bg-white p-5 rounded-2xl border border-bronze-500/30 shadow-sm flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <h5 class="text-xs font-bold uppercase tracking-wider text-obsidian">Fotoja e Logos (opsionale)</h5>
-                            <p class="text-[11px] text-slate-500">Ngarko skedarin <code>adoor.jpeg</code> nga telefoni për ta vendosur në Banerin 1.</p>
+                    <!-- Opsion për ndryshimin e fjalëkalimit të llogarisë së brendshme -->
+                    <div class="bg-white p-5 rounded-2xl border border-bronze-500/30 shadow-sm space-y-3">
+                        <div>
+                            <h5 class="text-xs font-bold uppercase tracking-wider text-obsidian">Siguria e Llogarisë së Brendshme</h5>
+                            <p class="text-[11px] text-slate-500">Ndrysho fjalëkalimin për <strong id="account-email-label">anxhela1</strong>.</p>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <label class="px-3.5 py-2 rounded-xl bg-obsidian text-bronze-300 text-xs font-bold cursor-pointer">
-                                <i class="fa-solid fa-image mr-1"></i> Zgjidh Logo
-                                <input type="file" id="custom-logo-file" accept="image/*" class="hidden">
-                            </label>
-                            <button type="button" onclick="resetCustomLogo()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs text-slate-600 cursor-pointer">
-                                Stema SVG
+                        <div class="flex flex-wrap sm:flex-nowrap gap-2">
+                            <input type="password" id="new-admin-pass" placeholder="Fjalëkalimi i ri (min. 6 karaktere)" class="flex-1 bg-alabaster border border-slate-200 rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:border-bronze-500">
+                            <button type="button" onclick="updateAdminPassword()" class="px-4 py-2 rounded-xl bg-obsidian text-bronze-300 text-xs font-bold cursor-pointer shrink-0">
+                                Ruaj
                             </button>
                         </div>
                     </div>
@@ -1155,17 +1174,20 @@
         }
 
         // Ngarkimi i logos së personalizuar nga Paneli i Agjentes
-        document.getElementById('custom-logo-file').addEventListener('change', async function(e) {
-            const file = e.target.files[0];
-            if (!file) return;
-            const compressed = await compressImageToBase64(file, 600, 0.85);
-            if (compressed) {
-                customLogoDataUrl = compressed;
-                localStorage.setItem(LOGO_STORAGE_KEY, compressed);
-                renderBanner(0);
-                showToast("Logoja e re u vendos me sukses në krye të faqes!");
-            }
-        });
+        const customLogoInput = document.getElementById('custom-logo-file');
+        if (customLogoInput) {
+            customLogoInput.addEventListener('change', async function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                const compressed = await compressImageToBase64(file, 600, 0.85);
+                if (compressed) {
+                    customLogoDataUrl = compressed;
+                    localStorage.setItem(LOGO_STORAGE_KEY, compressed);
+                    renderBanner(0);
+                    showToast("Logoja e re u vendos me sukses në krye të faqes!");
+                }
+            });
+        }
 
         window.resetCustomLogo = function() {
             customLogoDataUrl = '';
@@ -1588,47 +1610,26 @@
             const out = document.getElementById('m-result');
             if (out) out.textContent = formatEuro(Math.round(payment)) + ' / muaj';
         };
-
-        // 7. Favoritet (Ruaj Pronën)
-        window.toggleFavorite = function(id) {
-            if (favorites.includes(id)) {
-                favorites = favorites.filter(f => f !== id);
-                showToast("Prona u hoq nga të ruajturat.");
-            } else {
-                favorites.push(id);
-                showToast("Prona u ruajt tek të preferuarat!");
+        // 8. PANELI I BRENDSHËM I AGJENTES (LLOGARI ME PËRDORUES + FJALËKALIM)
+        const ADMIN_ACCOUNT_KEY = 'adoor_admin_account_v2';
+        let adminAccount = { username: 'anxhela1', password: '16111995' };
+        try {
+            const savedAcc = JSON.parse(localStorage.getItem(ADMIN_ACCOUNT_KEY) || 'null');
+            if (savedAcc && savedAcc.username && savedAcc.password) {
+                adminAccount = savedAcc;
             }
-            localStorage.setItem(FAVS_KEY, JSON.stringify(favorites));
-            renderAll();
-        };
+        } catch (err) {}
 
-        window.toggleFavoritesFilter = function() {
-            onlyFavorites = !onlyFavorites;
-            const indicator = document.getElementById('fav-filter-indicator');
-            const icon = document.getElementById('fav-header-icon');
-            if (onlyFavorites) {
-                indicator.classList.remove('hidden');
-                icon.className = 'fa-solid fa-heart text-rose-500';
-                document.getElementById('koleksioni').scrollIntoView({ behavior: 'smooth' });
-            } else {
-                indicator.classList.add('hidden');
-                icon.className = 'fa-regular fa-heart text-bronze-400';
-            }
-            renderGrid();
-        };
-
-        function updateFavBadges() {
-            document.getElementById('fav-count-badge').textContent = favorites.length;
-            document.getElementById('fav-count-mobile').textContent = favorites.length;
-        }
-
-        // 8. PANELI I AGJENTES (PIN GATE & STUDIO E MENAXHIMIT)
         window.openAdminGate = function() {
             if (sessionStorage.getItem('adoor_studio_unlocked') === 'true') {
+                document.getElementById('active-admin-email-badge').textContent = adminAccount.username;
+                document.getElementById('account-email-label').textContent = adminAccount.username;
                 document.getElementById('admin-studio-modal').classList.remove('hidden');
             } else {
+                document.getElementById('admin-email-input').value = '';
+                document.getElementById('pin-input').value = '';
                 document.getElementById('admin-pin-modal').classList.remove('hidden');
-                document.getElementById('pin-input').focus();
+                document.getElementById('admin-email-input').focus();
             }
         };
 
@@ -1641,14 +1642,35 @@
             document.getElementById('admin-studio-modal').classList.add('hidden');
         };
 
+        window.logoutAdminStudio = function() {
+            sessionStorage.removeItem('adoor_studio_unlocked');
+            closeAdminStudio();
+            showToast("Dolët nga Paneli i Brendshëm me siguri.");
+        };
+
+        window.updateAdminPassword = function() {
+            const newPass = (document.getElementById('new-admin-pass').value || '').trim();
+            if (newPass.length < 6) {
+                showToast("Fjalëkalimi duhet të ketë të paktën 6 karaktere.");
+                return;
+            }
+            adminAccount.password = newPass;
+            localStorage.setItem(ADMIN_ACCOUNT_KEY, JSON.stringify(adminAccount));
+            document.getElementById('new-admin-pass').value = '';
+            showToast("Fjalëkalimi i llogarisë u përditësua me sukses!");
+        };
+
         document.getElementById('pin-form').addEventListener('submit', (e) => {
             e.preventDefault();
-            const val = document.getElementById('pin-input').value.trim();
-            if (val === ADOOR_CONFIG.adminPin) {
+            const userVal = document.getElementById('admin-email-input').value.trim().toLowerCase();
+            const passVal = document.getElementById('pin-input').value.trim();
+            if (userVal === adminAccount.username.toLowerCase() && passVal === adminAccount.password) {
                 sessionStorage.setItem('adoor_studio_unlocked', 'true');
+                document.getElementById('active-admin-email-badge').textContent = adminAccount.username;
+                document.getElementById('account-email-label').textContent = adminAccount.username;
                 closeAdminGate();
                 document.getElementById('admin-studio-modal').classList.remove('hidden');
-                showToast("Mirësevini në Studion e Adoor Properties!");
+                showToast("Mirësevini në Panelin e Brendshëm të Adoor Properties!");
             } else {
                 document.getElementById('pin-error').classList.remove('hidden');
             }
@@ -1859,6 +1881,17 @@
             const listEl = document.getElementById('studio-properties-list');
             document.getElementById('studio-count').textContent = properties.length;
 
+            // Përditësimi i statistikave të shpejta në panelin e brendshëm
+            const saleCount = properties.filter(p => p.status === 'Në Shitje').length;
+            const rentCount = properties.filter(p => p.status === 'Me Qira').length;
+            const soldCount = properties.filter(p => p.status === 'E Shitur').length;
+            if (document.getElementById('stat-total-props')) {
+                document.getElementById('stat-total-props').textContent = properties.length;
+                document.getElementById('stat-sale-props').textContent = saleCount;
+                document.getElementById('stat-rent-props').textContent = rentCount;
+                document.getElementById('stat-sold-props').textContent = soldCount;
+            }
+
             listEl.innerHTML = properties.map(p => {
                 const thumb = (p.images && p.images[0]) ? p.images[0] : 'https://placehold.co/200x200/0F1012/B8925A?text=Adoor';
                 return `
@@ -1955,6 +1988,17 @@
         renderBanner(0);
         restartBannerTimer();
         renderAll();
+
+        // Hapja e panelit të brendshëm vetëm përmes linkut të dedikuar (#panel ose ?admin=true)
+        function checkSecretAdminRoute() {
+            const hash = (window.location.hash || '').toLowerCase();
+            const search = (window.location.search || '').toLowerCase();
+            if (hash === '#panel' || hash === '#admin' || search.includes('admin=true') || search.includes('panel=1')) {
+                setTimeout(() => openAdminGate(), 150);
+            }
+        }
+        window.addEventListener('hashchange', checkSecretAdminRoute);
+        checkSecretAdminRoute();
     </script>
 </body>
 </html>
