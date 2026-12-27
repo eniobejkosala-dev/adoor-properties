@@ -615,6 +615,20 @@
     </a>
 
     <!-- =========================================================================
+         MODAL 1: DETAJET E PRONËS & KALKULATORI I KREDISË
+         ========================================================================= -->
+    <div id="property-modal" class="fixed inset-0 z-50 hidden bg-obsidian/85 backdrop-blur-md overflow-y-auto p-3 sm:p-6">
+        <div class="max-w-4xl mx-auto bg-white rounded-3xl shadow-2xl overflow-hidden my-4 relative">
+            <button onclick="closePropertyModal()" aria-label="Mbyll detajet" class="absolute top-4 right-4 z-10 w-10 h-10 rounded-full bg-obsidian/80 hover:bg-obsidian text-white flex items-center justify-center shadow-lg transition cursor-pointer">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            <div id="property-modal-body">
+                <!-- Përmbajtja e pronës gjenerohet dinamikisht -->
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
          MODAL 2: LOGIN ME PËRDORUES & FJALËKALIM PËR PANELIN E BRENDSHËM
          ========================================================================= -->
     <div id="admin-pin-modal" class="fixed inset-0 z-50 hidden bg-obsidian/85 backdrop-blur-md flex items-center justify-center p-4">
@@ -1237,6 +1251,44 @@
             return new Intl.NumberFormat('de-DE').format(Number(num) || 0) + ' €';
         }
 
+        // Menaxhimi i Favoritëve (Të Ruajturat)
+        function updateFavBadges() {
+            const count = favorites.length;
+            const badge = document.getElementById('fav-count-badge');
+            const badgeMob = document.getElementById('fav-count-mobile');
+            const icon = document.getElementById('fav-header-icon');
+            if (badge) badge.textContent = count;
+            if (badgeMob) badgeMob.textContent = count;
+            if (icon) {
+                icon.className = count > 0 ? 'fa-solid fa-heart text-rose-500' : 'fa-regular fa-heart text-bronze-400';
+            }
+        }
+
+        window.toggleFavorite = function(id) {
+            if (favorites.includes(id)) {
+                favorites = favorites.filter(item => item !== id);
+                showToast("Prona u hoq nga të ruajturat.");
+            } else {
+                favorites.push(id);
+                showToast("Prona u ruajt tek të preferuarat!");
+            }
+            try {
+                localStorage.setItem(FAVS_KEY, JSON.stringify(favorites));
+            } catch (e) {}
+            updateFavBadges();
+            renderGrid();
+        };
+
+        window.toggleFavoritesFilter = function() {
+            onlyFavorites = !onlyFavorites;
+            const indicator = document.getElementById('fav-filter-indicator');
+            if (indicator) {
+                indicator.classList.toggle('hidden', !onlyFavorites);
+            }
+            renderGrid();
+            document.getElementById('koleksioni').scrollIntoView({ behavior: 'smooth' });
+        };
+
         // 5. Renderimi i Kartave të Pronave
         function renderAll() {
             document.getElementById('count-total').textContent = properties.length;
@@ -1830,23 +1882,13 @@
             document.getElementById('filter-city').value = 'all';
             document.getElementById('filter-category').value = 'all';
             document.getElementById('filter-budget').value = '99999999';
-        const ownerFormEl = document.getElementById('owner-form');
-        if (ownerFormEl) {
-            ownerFormEl.addEventListener('submit', (e) => {
-                e.preventDefault();
-                const name = document.getElementById('owner-name').value.trim();
-                const phone = document.getElementById('owner-phone').value.trim();
-                const purpose = document.getElementById('owner-purpose').value;
-                const type = document.getElementById('owner-type').value;
-                const zone = document.getElementById('owner-zone').value.trim();
-                const details = document.getElementById('owner-details').value.trim();
-
-                const msg = `Përshëndetje Adoor Properties! Jam ${name} (${phone}). Kam një pronë (${type}) për ${purpose} në ${zone}. Detaje: ${details}`;
-                window.open(`https://wa.me/${ADOOR_CONFIG.whatsappNumber}?text=${encodeURIComponent(msg)}`, '_blank');
-                e.target.reset();
-                showToast("Kërkesa juaj u hap në WhatsApp!");
+            document.querySelectorAll('.quick-pill').forEach((b, i) => {
+                b.className = i === 0
+                    ? 'quick-pill shrink-0 bg-obsidian text-bronze-300 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-semibold uppercase tracking-wider transition cursor-pointer'
+                    : 'quick-pill shrink-0 bg-white border border-slate-200 text-obsidian hover:border-bronze-500 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-semibold uppercase tracking-wider transition cursor-pointer';
             });
-        }
+            renderGrid();
+        };
 
         // Menuja Mobile
         document.getElementById('mobile-menu-btn').addEventListener('click', () => {
