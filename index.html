@@ -14,6 +14,9 @@
     <!-- Font Awesome 6 -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
+    <!-- Supabase JS Client (Për ruajtjen dhe shfaqjen online të pronave në server) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -110,6 +113,13 @@
             tiktokUrl: "https://www.tiktok.com/@apartamenteokazional?_r=1&_t=ZS-9BZKUpLhtbh",
             adminPin: "2026"
         };
+
+        // Lidhja me serverin online Supabase
+        const SUPABASE_URL = "https://bqenvlsbywpgeecbjs.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_8Kb_G9biqwwhtngvu5VMeA_-ldLo9X0";
+        const supabaseClient = (typeof supabase !== 'undefined')
+            ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+            : null;
     </script>
 
     <!-- =========================================================================
@@ -1247,20 +1257,102 @@
             }
         }
 
-        function formatEuro(num) {
-            return new Intl.NumberFormat('de-DE').format(Number(num) || 0) + ' €';
+        // Konvertimi midis formatit të kodit dhe kolonave të Supabase
+        function toDbRow(p) {
+            return {
+                id: p.id,
+                code: p.code || 'ADR',
+                title: p.title,
+                city: p.city,
+                neighborhood: p.neighborhood,
+                price: Number(p.price) || 0,
+                status: p.status,
+                category: p.category,
+                area: Number(p.area) || 0,
+                beds: Number(p.beds) || 0,
+                baths: Number(p.baths) || 0,
+                exclusive: !!p.exclusive,
+                images: Array.isArray(p.images) ? p.images : [],
+                features: Array.isArray(p.features) ? p.features : [],
+                description: p.description || '',
+                created_at: p.createdAt || Date.now()
+            };
         }
 
-        // Menaxhimi i Favoritëve (Të Ruajturat)
-        function updateFavBadges() {
-            const count = favorites.length;
-            const badge = document.getElementById('fav-count-badge');
-            const badgeMob = document.getElementById('fav-count-mobile');
-            const icon = document.getElementById('fav-header-icon');
-            if (badge) badge.textContent = count;
-            if (badgeMob) badgeMob.textContent = count;
-            if (icon) {
-                icon.className = count > 0 ? 'fa-solid fa-heart text-rose-500' : 'fa-regular fa-heart text-bronze-400';
+        function fromDbRow(row) {
+            return {
+                id: row.id,
+                code: row.code || 'ADR',
+                title: row.title,
+                city: row.city,
+                neighborhood: row.neighborhood,
+                price: Number(row.price) || 0,
+                status: row.status,
+                category: row.category,
+                area: Number(row.area) || 0,
+                beds: Number(row.beds) || 0,
+                baths: Number(row.baths) || 0,
+                exclusive: !!row.exclusive,
+                images: Array.isArray(row.images) ? row.images : [],
+                features: Array.isArray(row.features) ? row.features : [],
+                description: row.description || '',
+                createdAt: row.created_at || Date.now()
+            };
+        }
+
+        async function loadPropertiesFromServer() {
+            if (!supabaseClient) return;
+            try {
+                const { data, error } = await supabaseClient
+                    .from('properties')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (error) {
+                    console.warn('Gabim gjatë leximit nga Supabase:', error.message);
+                    return;
+                }
+                if (Array.isArray(data) && data.length > 0) {
+                    properties = data.map(fromDbRow);
+                    saveProperties();
+                    renderAll();
+                }
+            } catch (err) {
+                console.warn('Lidhja me serverin dështoi:', err);
+            }
+        }
+
+        async function upsertPropertyToServer(prop) {
+            if (!supabaseClient) return false;
+            try {
+                const { error } = await supabaseClient
+                    .from('properties')
+                    .upsert(toDbRow(prop), { onConflict: 'id' });
+                if (error) {
+                    showToast("Gabim në ruajtjen online: " + error.message);
+                    return false;
+                }
+                return true;
+            } catch (err) {
+                showToast("Nuk u lidh me serverin online.");
+                return false;
+            }
+        }
+
+        async function deletePropertyFromServer(id) {
+            if (!supabaseClient) return false;
+            try {
+                const { error } = await supabaseClient
+                    .from('properties')
+                    .delete()
+                    .eq('id', id);
+                if (error) {
+                    showToast("Gabim në fshirjen online: " + error.message);
+                    return false;
+                }
+                return true;
+            } catch (err) {
+                return false;
             }
         }
 
@@ -1706,62 +1798,34 @@
 
             if (editId) {
                 properties = properties.map(p => p.id === editId ? propData : p);
-                showToast("Ndryshimet e pronës u ruajtën!");
+                showToast("Duke ruajtur ndryshimet online...");
             } else {
                 properties.unshift(propData);
-                showToast("Prona e re u publikua në Adoor Properties!");
+                showToast("Duke publikuar pronën online...");
             }
 
             saveProperties();
             resetStudioForm();
             renderAll();
+
+            // Ruajtja direkt në serverin online Supabase
+            upsertPropertyToServer(propData).then(ok => {
+                if (ok) showToast(editId ? "Ndryshimet u ruajtën online për të gjithë!" : "Prona u publikua online për të gjithë!");
+            });
         });
-
-        window.resetStudioForm = function() {
-            document.getElementById('property-editor-form').reset();
-            document.getElementById('edit-prop-id').value = '';
-            pendingUploadedImages = [];
-            renderUploadedThumbs();
-            document.getElementById('studio-form-title').textContent = 'Publiko Pronë të Re';
-            document.getElementById('submit-prop-btn').innerHTML = '<i class="fa-solid fa-cloud-arrow-up mr-1.5"></i> Publiko Pronën në Faqe';
-            document.getElementById('cancel-edit-btn').classList.add('hidden');
-        };
-
-        window.editStudioProperty = function(id) {
-            const p = properties.find(item => item.id === id);
-            if (!p) return;
-            document.getElementById('edit-prop-id').value = p.id;
-            document.getElementById('input-title').value = p.title;
-            document.getElementById('input-city').value = p.city;
-            document.getElementById('input-neighborhood').value = p.neighborhood;
-            document.getElementById('input-price').value = p.price;
-            document.getElementById('input-status').value = p.status;
-            document.getElementById('input-category').value = p.category;
-            document.getElementById('input-area').value = p.area;
-            document.getElementById('input-beds').value = p.beds;
-            document.getElementById('input-baths').value = p.baths;
-            document.getElementById('input-exclusive').checked = !!p.exclusive;
-            document.getElementById('input-features').value = (p.features || []).join(', ');
-            document.getElementById('input-desc').value = p.description;
-
-            pendingUploadedImages = [...(p.images || [])];
-            renderUploadedThumbs();
-
-            document.getElementById('studio-form-title').textContent = `Modifiko Pronën (${p.code || ''})`;
-            document.getElementById('submit-prop-btn').innerHTML = '<i class="fa-solid fa-check mr-1.5"></i> Ruaj Ndryshimet';
-            document.getElementById('cancel-edit-btn').classList.remove('hidden');
-        };
-
         window.cyclePropertyStatus = function(id) {
             const order = ['Në Shitje', 'Me Qira', 'E Shitur'];
+            let updatedProp = null;
             properties = properties.map(p => {
                 if (p.id !== id) return p;
                 const next = order[(order.indexOf(p.status) + 1) % order.length];
+                updatedProp = { ...p, status: next };
                 showToast(`Statusi u ndryshua në: ${next}`);
-                return { ...p, status: next };
+                return updatedProp;
             });
             saveProperties();
             renderAll();
+            if (updatedProp) upsertPropertyToServer(updatedProp);
         };
 
         window.deleteStudioProperty = function(id) {
@@ -1769,125 +1833,21 @@
             saveProperties();
             renderAll();
             showToast("Prona u fshi nga koleksioni.");
+            deletePropertyFromServer(id);
         };
 
-        window.restoreDefaultProperties = function() {
+        window.restoreDefaultProperties = async function() {
             properties = [...INITIAL_PROPERTIES];
             saveProperties();
             renderAll();
-            showToast("6 pronat fillestare u rikthyen!");
-        };
-
-        window.exportPropertiesJSON = function() {
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(properties, null, 2));
-            const a = document.createElement('a');
-            a.href = dataStr;
-            a.download = `adoor-properties-backup-${new Date().toISOString().slice(0, 10)}.json`;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            showToast("Skedari Backup JSON u shkarkua!");
-        };
-
-        document.getElementById('import-json-input').addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-                try {
-                    const imported = JSON.parse(ev.target.result);
-                    if (Array.isArray(imported)) {
-                        properties = imported;
-                        saveProperties();
-                        renderAll();
-                        showToast(`U importuan ${imported.length} prona me sukses!`);
-                    }
-                } catch (err) {
-                    showToast("Skedari JSON nuk është i vlefshëm.");
+            if (supabaseClient) {
+                for (const p of INITIAL_PROPERTIES) {
+                    await upsertPropertyToServer(p);
                 }
-            };
-            reader.readAsText(file);
-        });
-
-        function renderStudioList() {
-            const listEl = document.getElementById('studio-properties-list');
-            document.getElementById('studio-count').textContent = properties.length;
-
-            // Përditësimi i statistikave të shpejta në panelin e brendshëm
-            const saleCount = properties.filter(p => p.status === 'Në Shitje').length;
-            const rentCount = properties.filter(p => p.status === 'Me Qira').length;
-            const soldCount = properties.filter(p => p.status === 'E Shitur').length;
-            if (document.getElementById('stat-total-props')) {
-                document.getElementById('stat-total-props').textContent = properties.length;
-                document.getElementById('stat-sale-props').textContent = saleCount;
-                document.getElementById('stat-rent-props').textContent = rentCount;
-                document.getElementById('stat-sold-props').textContent = soldCount;
+                showToast("6 pronat fillestare u ngarkuan online në server!");
+            } else {
+                showToast("6 pronat fillestare u rikthyen!");
             }
-
-            listEl.innerHTML = properties.map(p => {
-                const thumb = (p.images && p.images[0]) ? p.images[0] : 'https://placehold.co/200x200/0F1012/B8925A?text=Adoor';
-                return `
-                    <div class="bg-white p-3.5 rounded-2xl border border-slate-200 flex items-center justify-between gap-3 shadow-sm">
-                        <div class="flex items-center gap-3 min-w-0">
-                            <img src="${thumb}" alt="${p.title}" class="w-16 h-16 rounded-xl object-cover shrink-0 bg-obsidian">
-                            <div class="min-w-0">
-                                <div class="flex items-center gap-2">
-                                    <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-obsidian text-bronze-300">${p.code || 'ADR'}</span>
-                                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-linen text-obsidian">${p.status}</span>
-                                </div>
-                                <h5 class="font-bold text-sm text-obsidian truncate mt-1">${p.title}</h5>
-                                <p class="text-xs text-slate-500">${formatEuro(p.price)} • ${p.city}</p>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-1.5 shrink-0">
-                            <button onclick="cyclePropertyStatus('${p.id}')" title="Ndrysho Statusin" class="p-2 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs cursor-pointer">
-                                <i class="fa-solid fa-tag"></i>
-                            </button>
-                            <button onclick="editStudioProperty('${p.id}')" title="Modifiko" class="p-2 rounded-lg bg-slate-100 text-obsidian hover:bg-slate-200 text-xs cursor-pointer">
-                                <i class="fa-solid fa-pen"></i>
-                            </button>
-                            <button onclick="deleteStudioProperty('${p.id}')" title="Fshi" class="p-2 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs cursor-pointer">
-                                <i class="fa-solid fa-trash"></i>
-                            </button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        // 9. Filtrat, Kërkimi & Formulari i Pronarëve
-        document.querySelectorAll('.quick-pill').forEach(btn => {
-            btn.addEventListener('click', () => {
-                document.querySelectorAll('.quick-pill').forEach(b => {
-                    b.className = 'quick-pill bg-white border border-slate-200 text-obsidian hover:border-bronze-500 px-4 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-wider transition cursor-pointer';
-                });
-                btn.className = 'quick-pill bg-obsidian text-bronze-300 px-4 py-2.5 rounded-xl text-xs font-semibold uppercase tracking-wider transition cursor-pointer';
-                quickFilter = btn.dataset.quick;
-                renderGrid();
-            });
-        });
-
-        document.getElementById('hero-search-btn').addEventListener('click', () => {
-            renderGrid();
-            document.getElementById('koleksioni').scrollIntoView({ behavior: 'smooth' });
-        });
-
-        document.getElementById('sort-select').addEventListener('change', renderGrid);
-
-        window.resetFilters = function() {
-            quickFilter = 'all';
-            onlyFavorites = false;
-            document.getElementById('fav-filter-indicator').classList.add('hidden');
-            document.getElementById('filter-status').value = 'all';
-            document.getElementById('filter-city').value = 'all';
-            document.getElementById('filter-category').value = 'all';
-            document.getElementById('filter-budget').value = '99999999';
-            document.querySelectorAll('.quick-pill').forEach((b, i) => {
-                b.className = i === 0
-                    ? 'quick-pill shrink-0 bg-obsidian text-bronze-300 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-semibold uppercase tracking-wider transition cursor-pointer'
-                    : 'quick-pill shrink-0 bg-white border border-slate-200 text-obsidian hover:border-bronze-500 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl text-[11px] sm:text-xs font-semibold uppercase tracking-wider transition cursor-pointer';
-            });
-            renderGrid();
         };
 
         // Menuja Mobile
@@ -1910,6 +1870,7 @@
         renderBanner(0);
         restartBannerTimer();
         renderAll();
+        loadPropertiesFromServer();
 
         // Hapja e panelit të brendshëm vetëm përmes linkut të dedikuar (#panel ose ?admin=true)
         function checkSecretAdminRoute() {
